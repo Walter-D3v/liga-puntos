@@ -22,12 +22,27 @@ function resolveCredentialsPath(): string {
 }
 
 function parseJsonCredentials(raw: string, source: string) {
-  try {
-    const credentials = JSON.parse(raw) as Record<string, string>;
+  let value = raw.trim();
 
-    if (credentials.private_key) {
-      credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    try {
+      value = JSON.parse(value) as string;
+    } catch {
+      // Keep original value if it was not a JSON-encoded string.
     }
+  }
+
+  try {
+    const credentials = JSON.parse(value) as Record<string, string>;
+
+    if (!credentials.client_email || !credentials.private_key) {
+      throw new Error("missing fields");
+    }
+
+    credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
 
     return credentials;
   } catch {

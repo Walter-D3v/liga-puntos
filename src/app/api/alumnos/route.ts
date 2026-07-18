@@ -20,13 +20,22 @@ export async function GET() {
       error instanceof Error ? error.message : "Error desconocido";
     const isCredentialsMissing =
       message.includes("ENOENT") ||
-      message.includes("GOOGLE_SERVICE_ACCOUNT_JSON");
+      message.includes("Faltan credenciales") ||
+      message.includes("GOOGLE_SERVICE_ACCOUNT_JSON") ||
+      message.includes("GOOGLE_APPLICATION_CREDENTIALS") ||
+      message.includes("no contiene un JSON válido");
+    const isGoogleAuthError =
+      message.includes("invalid_grant") ||
+      message.includes("Invalid JWT") ||
+      message.includes("DECODER routines");
 
     return NextResponse.json(
       {
         error: isCredentialsMissing
           ? "Faltan credenciales de Google Sheets en el servidor."
-          : "No se pudieron obtener los datos de la liga.",
+          : isGoogleAuthError
+            ? "Las credenciales de Google Sheets no son válidas. Revisa el JSON en Vercel."
+            : "No se pudieron obtener los datos de la liga.",
       },
       { status: 500 },
     );

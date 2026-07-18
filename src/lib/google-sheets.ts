@@ -21,36 +21,70 @@ function resolveCredentialsPath(): string {
     : path.join(process.cwd(), configured);
 }
 
-function getServiceAccountCredentials() {
-  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
+function parseJsonCredentials(raw: string, source: string) {
+  try {
+    const credentials = JSON.parse(raw) as Record<string, string>;
 
-  if (!raw) {
-    return null;
+    if (credentials.private_key) {
+      credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
+    }
+
+    return credentials;
+  } catch {
+    throw new Error(`${source} no contiene un JSON válido de service account.`);
+  }
+}
+
+function getServiceAccountCredentials() {
+  const jsonEnv = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
+  if (jsonEnv) {
+    return parseJsonCredentials(jsonEnv, "GOOGLE_SERVICE_ACCOUNT_JSON");
   }
 
-  try {
-    return JSON.parse(raw) as Record<string, string>;
-  } catch {
-    throw new Error(
-      "GOOGLE_SERVICE_ACCOUNT_JSON no tiene un JSON válido de service account.",
+  const appCredentials = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+  if (appCredentials?.startsWith("{")) {
+    return parseJsonCredentials(
+      appCredentials,
+      "GOOGLE_APPLICATION_CREDENTIALS",
     );
   }
+
+  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL?.trim();
+  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
+
+  if (clientEmail && privateKey) {
+    return {
+      client_email: clientEmail,
+      private_key: privateKey,
+    };
+  }
+
+  return null;
 }
 
 function createSheetsClient() {
   const credentials = getServiceAccountCredentials();
 
-  const auth = new google.auth.GoogleAuth(
-    credentials
-      ? {
-          credentials,
-          scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-        }
-      : {
-          keyFile: resolveCredentialsPath(),
-          scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-        },
-  );
+  if (credentials) {
+    const auth = new google.auth.GoogleAuth({
+      credentials,
+      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+    });
+
+    return google.sheets({ version: "v4", auth });
+  }
+
+  const configuredPath = process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim();
+  if (configuredPath && !configuredPath.startsWith("{") && process.env.VERCEL) {
+    throw new Error(
+      "GOOGLE_APPLICATION_CREDENTIALS apunta a un archivo, pero en Vercel debes pegar el JSON completo de la service account.",
+    );
+  }
+
+  const auth = new google.auth.GoogleAuth({
+    keyFile: resolveCredentialsPath(),
+    scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+  });
 
   return google.sheets({ version: "v4", auth });
 }

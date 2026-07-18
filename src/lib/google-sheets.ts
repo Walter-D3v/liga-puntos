@@ -21,11 +21,36 @@ function resolveCredentialsPath(): string {
     : path.join(process.cwd(), configured);
 }
 
+function getServiceAccountCredentials() {
+  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
+
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(raw) as Record<string, string>;
+  } catch {
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT_JSON no tiene un JSON válido de service account.",
+    );
+  }
+}
+
 function createSheetsClient() {
-  const auth = new google.auth.GoogleAuth({
-    keyFile: resolveCredentialsPath(),
-    scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-  });
+  const credentials = getServiceAccountCredentials();
+
+  const auth = new google.auth.GoogleAuth(
+    credentials
+      ? {
+          credentials,
+          scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+        }
+      : {
+          keyFile: resolveCredentialsPath(),
+          scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+        },
+  );
 
   return google.sheets({ version: "v4", auth });
 }

@@ -7,12 +7,10 @@ const withPWA = withPWAInit({
   register: true,
   scope: "/",
   sw: "sw.js",
+  dynamicStartUrl: false,
   reloadOnOnline: true,
-  cacheOnFrontEndNav: true,
+  cacheOnFrontEndNav: false,
   aggressiveFrontEndNavCaching: false,
-  fallbacks: {
-    document: "/offline",
-  },
   workboxOptions: {
     skipWaiting: true,
     clientsClaim: true,
@@ -25,21 +23,6 @@ const withPWA = withPWAInit({
           expiration: {
             maxEntries: 4,
             maxAgeSeconds: 365 * 24 * 60 * 60,
-          },
-        },
-      },
-      {
-        urlPattern: /\/api\/alumnos/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "liga-alumnos-api",
-          networkTimeoutSeconds: 10,
-          expiration: {
-            maxEntries: 1,
-            maxAgeSeconds: 60,
-          },
-          cacheableResponse: {
-            statuses: [0, 200],
           },
         },
       },

@@ -16,8 +16,18 @@ export async function GET() {
   } catch (error) {
     console.error("[GET /api/alumnos]", error);
 
+    const message =
+      error instanceof Error ? error.message : "Error desconocido";
+    const isCredentialsMissing =
+      message.includes("ENOENT") ||
+      message.includes("GOOGLE_SERVICE_ACCOUNT_JSON");
+
     return NextResponse.json(
-      { error: "No se pudieron obtener los datos de la liga." },
+      {
+        error: isCredentialsMissing
+          ? "Faltan credenciales de Google Sheets en el servidor."
+          : "No se pudieron obtener los datos de la liga.",
+      },
       { status: 500 },
     );
   }

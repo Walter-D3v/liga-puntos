@@ -6,8 +6,19 @@ const SPREADSHEET_ID =
   process.env.GOOGLE_SPREADSHEET_ID ??
   "1XcztHzz6ChsBIcq9Y5hC7zbbg1DB3EI-eW2hC_-hQkE";
 
-const SHEET_RANGE =
-  process.env.GOOGLE_SHEET_RANGE ?? "'Liga de puntos'!A10:C1000";
+function normalizeSheetRange(range: string): string {
+  let value = range.trim();
+
+  if (value.startsWith('"') && value.endsWith('"')) {
+    value = value.slice(1, -1).trim();
+  }
+
+  return value;
+}
+
+const SHEET_RANGE = normalizeSheetRange(
+  process.env.GOOGLE_SHEET_RANGE ?? "'Liga de puntos'!A10:C1000",
+);
 
 function resolveCredentialsPath(): string {
   const configured = process.env.GOOGLE_APPLICATION_CREDENTIALS;
